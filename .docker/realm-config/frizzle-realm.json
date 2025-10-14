@@ -1,0 +1,145 @@
+{
+  "realm": "frizzle",
+  "enabled": true,
+  "displayName": "Frizzle Application",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 3,
+  "eventsEnabled": true,
+  "eventsExpiration": 7200,
+  "eventsListeners": ["kafka", "jboss-logging"],
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGOUT",
+    "REGISTER",
+    "UPDATE_PROFILE",
+    "UPDATE_PASSWORD",
+    "CLIENT_LOGIN",
+    "CLIENT_INITIATED_ACCOUNT_LINKING",
+    "IDENTITY_PROVIDER_LINK_ACCOUNT",
+    "REMOVE_FEDERATED_IDENTITY",
+    "UPDATE_EMAIL",
+    "REMOVE_TOTP",
+    "UPDATE_TOTP",
+    "VERIFY_EMAIL"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "defaultRoles": [
+    "customer"
+  ],
+  "requiredCredentials": [
+    "password"
+  ],
+  "passwordPolicy": "length(8)",
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Customer role with access to own account only"
+      },
+      {
+        "name": "employee",
+        "description": "Employee role with access to internal tools"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator role with full system access"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "frizzle-app",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "frizzle-app-secret",
+      "redirectUris": [
+        "http://localhost:8800/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8800"
+      ],
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "access.token.lifespan": "14400"
+      },
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "admin-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin@frizzle.example",
+      "firstName": "Admin",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    },
+    {
+      "username": "employee-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "employee@frizzle.example",
+      "firstName": "Employee",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "employee123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "employee"
+      ]
+    },
+    {
+      "username": "customer-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "customer@frizzle.example",
+      "firstName": "Customer",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "customer123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    }
+  ]
+}
