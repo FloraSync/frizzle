@@ -47,13 +47,16 @@ Services:
 - Volume mounts for development and testing
 
 ## Development Status
-Current focus: JWT verification implementation
-Next phase: WebSocket to Kafka message publishing
+Refactor in progress to internal layering (auth, websocket, kafka, config, server). Basic endpoints implemented: `/healthz`, `/readyz`, `/ws` with bounded backpressure and Kafka publish interface.
 
 ## Running the Application
-1. Set up environment variables in `.env`
-2. Start services: `docker-compose up`
-3. Access application at `http://localhost:8080`
+- Build: `make build`
+- Run server locally: `CONFIG_PATH=configs/config.dev.yaml go run ./cmd/server`
+- Setup Kafka topic: `make setup-topics`
+- Unit tests: `make test`
+- Health: `GET http://localhost:8800/healthz`
+- Readiness: `GET http://localhost:8800/readyz`
+- WebSocket: `GET ws://localhost:8800/ws` (Authorization: Bearer <JWT>)
 
 ## Realm Users
 

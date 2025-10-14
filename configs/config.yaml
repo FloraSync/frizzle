@@ -1,0 +1,17 @@
+# default configuration (placeholder)
+app:
+  addr: ":8800"
+  env: "dev"
+  ws_outbound_queue: 64
+
+kafka:
+  brokers:
+    - "localhost:9092"
+  topic: "frizzle"
+
+auth:
+  issuer: "frizzle-auth"
+  audience: "frizzle"
+  jwks_url: "http://localhost:8080/realms/frizzle/protocol/openid-connect/certs"
+  clock_skew_secs: 5
+  allowed_algs: ["RS256"]

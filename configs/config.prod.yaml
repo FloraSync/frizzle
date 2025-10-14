@@ -1,0 +1,16 @@
+app:
+  env: "prod"
+  addr: ":8800"
+  ws_outbound_queue: 64
+
+kafka:
+  brokers:
+    - "kafka:9092"
+  topic: "frizzle"
+
+auth:
+  issuer: "frizzle-auth"
+  audience: "frizzle"
+  jwks_url: "https://keycloak/realms/frizzle/protocol/openid-connect/certs"
+  clock_skew_secs: 5
+  allowed_algs: ["RS256"]

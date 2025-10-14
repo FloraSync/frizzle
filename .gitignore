@@ -1,0 +1,13 @@
+# Binaries
+bin/
+
+# Env files
+.env
+
+# IDE/editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+
