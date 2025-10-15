@@ -16,16 +16,28 @@ type App struct {
 }
 
 type Kafka struct {
-	Brokers []string `yaml:"brokers"`
-	Topic   string   `yaml:"topic"`
+    Brokers []string `yaml:"brokers"`
+    Topic   string   `yaml:"topic"`
+    // Optional consumer tuning (used primarily in prod)
+    ConsumerMinBytes        int    `yaml:"consumer_min_bytes"`
+    ConsumerMaxBytes        int    `yaml:"consumer_max_bytes"`
+    ConsumerMaxWaitMs       int    `yaml:"consumer_max_wait_ms"`
+    ConsumerCommitIntervalMs int   `yaml:"consumer_commit_interval_ms"`
+    ConsumerStartAt         string `yaml:"consumer_start_at"` // "first" or "last"
+    // Optional producer tuning
+    ProducerBatchTimeoutMs  int    `yaml:"producer_batch_timeout_ms"`
 }
 
 type Auth struct {
-	Issuer        string   `yaml:"issuer"`
-	Audience      string   `yaml:"audience"`
-	JWKSURL       string   `yaml:"jwks_url"`
-	ClockSkewSecs int      `yaml:"clock_skew_secs"`
-	AllowedAlgs   []string `yaml:"allowed_algs"`
+    Issuer        string   `yaml:"issuer"`
+    Audience      string   `yaml:"audience"`
+    JWKSURL       string   `yaml:"jwks_url"`
+    ClockSkewSecs int      `yaml:"clock_skew_secs"`
+    AllowedAlgs   []string `yaml:"allowed_algs"`
+    // Optional knobs with sane defaults to keep config minimal.
+    JWKSRefreshIntervalSecs int `yaml:"jwks_refresh_interval_secs"`
+    JWKSCacheTTLSecs        int `yaml:"jwks_cache_ttl_secs"`
+    HTTPTimeoutSecs         int `yaml:"http_timeout_secs"`
 }
 
 type Config struct {
@@ -88,26 +100,41 @@ func overrideEnv(c *Config) {
 	if v := os.Getenv("AUTH_JWKS_URL"); v != "" {
 		c.Auth.JWKSURL = v
 	}
-	if v := os.Getenv("AUTH_CLOCK_SKEW_SECS"); v != "" {
-		if n, err := atoi(v); err == nil {
-			c.Auth.ClockSkewSecs = n
-		}
-	}
-	if v := os.Getenv("AUTH_ALLOWED_ALGS"); v != "" {
-		c.Auth.AllowedAlgs = splitComma(v)
-	}
+    if v := os.Getenv("AUTH_CLOCK_SKEW_SECS"); v != "" {
+        if n, err := atoi(v); err == nil {
+            c.Auth.ClockSkewSecs = n
+        }
+    }
+    if v := os.Getenv("AUTH_ALLOWED_ALGS"); v != "" {
+        c.Auth.AllowedAlgs = splitComma(v)
+    }
+    if v := os.Getenv("AUTH_JWKS_REFRESH_INTERVAL_SECS"); v != "" {
+        if n, err := atoi(v); err == nil {
+            c.Auth.JWKSRefreshIntervalSecs = n
+        }
+    }
+    if v := os.Getenv("AUTH_JWKS_CACHE_TTL_SECS"); v != "" {
+        if n, err := atoi(v); err == nil {
+            c.Auth.JWKSCacheTTLSecs = n
+        }
+    }
+    if v := os.Getenv("AUTH_HTTP_TIMEOUT_SECS"); v != "" {
+        if n, err := atoi(v); err == nil {
+            c.Auth.HTTPTimeoutSecs = n
+        }
+    }
 }
 
 func validate(c *Config) error {
 	if c.App.Addr == "" {
 		c.App.Addr = ":8800"
 	}
-	if c.App.WSOutboundQueue <= 0 {
-		c.App.WSOutboundQueue = 64
-	}
-	if len(c.Kafka.Brokers) == 0 {
-		return errors.New("kafka.brokers required")
-	}
+    if c.App.WSOutboundQueue <= 0 {
+        c.App.WSOutboundQueue = 4
+    }
+    if len(c.Kafka.Brokers) == 0 {
+        return errors.New("kafka.brokers required")
+    }
 	if c.Kafka.Topic == "" {
 		return errors.New("kafka.topic required")
 	}
@@ -123,10 +150,30 @@ func validate(c *Config) error {
 	if c.Auth.ClockSkewSecs < 0 {
 		c.Auth.ClockSkewSecs = 0
 	}
-	if len(c.Auth.AllowedAlgs) == 0 {
-		c.Auth.AllowedAlgs = []string{"RS256"}
-	}
-	return nil
+    if len(c.Auth.AllowedAlgs) == 0 {
+        c.Auth.AllowedAlgs = []string{"RS256"}
+    }
+    if c.Auth.JWKSRefreshIntervalSecs <= 0 {
+        c.Auth.JWKSRefreshIntervalSecs = 60
+    }
+    if c.Auth.JWKSCacheTTLSecs <= 0 {
+        c.Auth.JWKSCacheTTLSecs = 300
+    }
+    if c.Auth.HTTPTimeoutSecs <= 0 {
+        c.Auth.HTTPTimeoutSecs = 5
+    }
+    // Prod-leaning defaults for consumer/producer tuning only in prod
+    if c.App.Env == "prod" {
+        if c.Kafka.ConsumerStartAt == "" { c.Kafka.ConsumerStartAt = "last" }
+        if c.Kafka.ConsumerMinBytes <= 0 { c.Kafka.ConsumerMinBytes = 1 }
+        if c.Kafka.ConsumerMaxBytes <= 0 { c.Kafka.ConsumerMaxBytes = 1 * 1024 * 1024 }
+        if c.Kafka.ConsumerMaxWaitMs <= 0 { c.Kafka.ConsumerMaxWaitMs = 250 }
+        if c.Kafka.ConsumerCommitIntervalMs <= 0 { c.Kafka.ConsumerCommitIntervalMs = 1000 }
+        if c.Kafka.ProducerBatchTimeoutMs <= 0 { c.Kafka.ProducerBatchTimeoutMs = 250 }
+    } else {
+        if c.Kafka.ProducerBatchTimeoutMs <= 0 { c.Kafka.ProducerBatchTimeoutMs = 50 }
+    }
+    return nil
 }
 
 func (c Config) Redacted() Config {

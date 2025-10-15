@@ -1,14 +1,14 @@
 package kafka
 
 import (
-	"context"
-	"fmt"
-	"net"
-	"strconv"
-	"strings"
-	"time"
+    "context"
+    "fmt"
+    "net"
+    "strconv"
+    "strings"
+    "time"
 
-	kgo "github.com/segmentio/kafka-go"
+    kgo "github.com/segmentio/kafka-go"
 )
 
 type Message struct {
@@ -33,18 +33,33 @@ type Consumer interface {
 
 // Writer is a Producer backed by kafka-go Writer.
 type Writer struct {
-	w *kgo.Writer
+    w *kgo.Writer
 }
 
 func NewWriter(brokers []string, topic string) *Writer {
-	return &Writer{w: &kgo.Writer{
-		Addr:                   kgo.TCP(brokers...),
-		Topic:                  topic,
-		AllowAutoTopicCreation: false,
-		BatchTimeout:           50 * time.Millisecond,
-		RequiredAcks:           kgo.RequireOne,
-		Balancer:               &kgo.LeastBytes{},
-	}}
+    return &Writer{w: &kgo.Writer{
+        Addr:                   kgo.TCP(brokers...),
+        Topic:                  topic,
+        AllowAutoTopicCreation: false,
+        BatchTimeout:           50 * time.Millisecond,
+        RequiredAcks:           kgo.RequireOne,
+        Balancer:               &kgo.LeastBytes{},
+    }}
+}
+
+// NewWriterWithOptions allows customizing batch timeout.
+func NewWriterWithOptions(brokers []string, topic string, batchTimeout time.Duration) *Writer {
+    if batchTimeout <= 0 {
+        batchTimeout = 50 * time.Millisecond
+    }
+    return &Writer{w: &kgo.Writer{
+        Addr:                   kgo.TCP(brokers...),
+        Topic:                  topic,
+        AllowAutoTopicCreation: false,
+        BatchTimeout:           batchTimeout,
+        RequiredAcks:           kgo.RequireOne,
+        Balancer:               &kgo.LeastBytes{},
+    }}
 }
 
 func (w *Writer) Publish(ctx context.Context, key, value []byte) error {
@@ -55,23 +70,60 @@ func (w *Writer) Close() error { return w.w.Close() }
 
 // Reader is a Consumer backed by kafka-go Reader.
 type Reader struct {
-	r *kgo.Reader
+    r *kgo.Reader
 }
 
 func NewReader(brokers []string, groupID string, topics []string) *Reader {
-	topic := ""
-	if len(topics) > 0 {
-		topic = topics[0]
-	}
-	return &Reader{r: kgo.NewReader(kgo.ReaderConfig{
-		Brokers:       brokers,
-		GroupID:       groupID,
-		Topic:         topic,
-		MinBytes:      1,
-		MaxBytes:      10e6,
-		QueueCapacity: 256,
-	})}
+    topic := ""
+    if len(topics) > 0 {
+        topic = topics[0]
+    }
+    return &Reader{r: kgo.NewReader(kgo.ReaderConfig{
+        Brokers:       brokers,
+        GroupID:       groupID,
+        Topic:         topic,
+        MinBytes:      1,
+        MaxBytes:      10e6,
+        QueueCapacity: 256,
+    })}
 }
+
+// ReaderOptions controls low-level reader behavior.
+type ReaderOptions struct {
+    MinBytes       int
+    MaxBytes       int
+    MaxWait        time.Duration
+    CommitInterval time.Duration
+    StartOffset    int64 // use kgo.FirstOffset or kgo.LastOffset
+}
+
+// NewReaderWithOptions allows specifying low-latency defaults and start offset.
+func NewReaderWithOptions(brokers []string, groupID string, topics []string, opt ReaderOptions) *Reader {
+    topic := ""
+    if len(topics) > 0 {
+        topic = topics[0]
+    }
+    rc := kgo.ReaderConfig{
+        Brokers:       brokers,
+        GroupID:       groupID,
+        Topic:         topic,
+        MinBytes:      1,
+        MaxBytes:      10e6,
+        QueueCapacity: 256,
+    }
+    if opt.MinBytes > 0 { rc.MinBytes = opt.MinBytes }
+    if opt.MaxBytes > 0 { rc.MaxBytes = opt.MaxBytes }
+    if opt.MaxWait > 0 { rc.MaxWait = opt.MaxWait }
+    if opt.CommitInterval > 0 { rc.CommitInterval = opt.CommitInterval }
+    if opt.StartOffset == kgo.FirstOffset || opt.StartOffset == kgo.LastOffset { rc.StartOffset = opt.StartOffset }
+    return &Reader{r: kgo.NewReader(rc)}
+}
+
+// Re-export offsets for convenience when mapping config.
+const (
+    FirstOffset = kgo.FirstOffset
+    LastOffset  = kgo.LastOffset
+)
 
 func (r *Reader) Consume(ctx context.Context, out chan<- Message) error {
 	defer close(out)

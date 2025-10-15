@@ -1,7 +1,7 @@
 app:
   env: "dev"
   addr: ":8800"
-  ws_outbound_queue: 64
+  ws_outbound_queue: 4
 
 kafka:
   brokers:

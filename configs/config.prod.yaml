@@ -1,12 +1,18 @@
 app:
   env: "prod"
   addr: ":8800"
-  ws_outbound_queue: 64
+  ws_outbound_queue: 4
 
 kafka:
   brokers:
     - "kafka:9092"
   topic: "frizzle"
+  consumer_start_at: "last"
+  consumer_min_bytes: 1
+  consumer_max_bytes: 1048576
+  consumer_max_wait_ms: 250
+  consumer_commit_interval_ms: 1000
+  producer_batch_timeout_ms: 250
 
 auth:
   issuer: "frizzle-auth"

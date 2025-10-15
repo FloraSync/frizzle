@@ -1,14 +1,16 @@
 # minimal Dockerfile for the server binary
-FROM golang:1.22-bullseye AS build
+FROM --platform=$TARGETPLATFORM golang:1.22-bullseye AS build
 WORKDIR /src
+# Pre-fetch modules separately for better caching across builds
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
-RUN --mount=type=cache,target=/go/pkg/mod \
-    --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -o /out/server ./cmd/server
+ARG GOOS=linux
+ARG GOARCH=amd64
+RUN GOOS=$GOOS GOARCH=$GOARCH CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o server ./cmd/server
 
-FROM gcr.io/distroless/base-debian12
+FROM --platform=$TARGETPLATFORM gcr.io/distroless/base-debian12
 WORKDIR /app
-COPY --from=build /out/server /app/server
+COPY --from=build /src/server /app/server
 EXPOSE 8800
 ENTRYPOINT ["/app/server"]
-

@@ -61,6 +61,9 @@
 - **Devcontainer is canonical.**
   - Go 1.22+, `make`, `git`, Docker-in-Docker, Kafka clients (e.g., kcat).
   - On open: `make bootstrap && make test` MUST pass.
+  - Detect environment (container vs host):
+    - One-liner (container vs host): `if [ -f /.dockerenv ] || [ -f /.containerenv ]; then echo container; else echo host; fi`
+    - One-liner (frizzle devcontainer): `if [ -f /.dockerenv ] && [ -d /app/.git ]; then echo frizzle devcontainer; else echo not frizzle; fi`
 - **Required `make` targets:**
   - `bootstrap`, `fmt`, `vet`, `lint`, `test` (with `-race`), `itest` (Compose up + integration tests), `up`, `down`, `setup-topics`, `build`.
 - **Modules:** Single `go.mod` at repo root; versions pinned to pass vet/staticcheck with **no** ignores.

@@ -1,6 +1,6 @@
 {
     "name": "Frizzle Dev Container",
-    "dockerComposeFile": "../.docker/docker-compose.yaml",
+    "dockerComposeFile": "../deployments/docker-compose.yml",
     "service": "frizzle",
     "workspaceFolder": "/app",
     
